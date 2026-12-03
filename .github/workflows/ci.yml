@@ -1,4 +1,4 @@
-name: "Publish release to PyPI"
+name: "Publish to tp-multithreading"
 
 on:
   push:
