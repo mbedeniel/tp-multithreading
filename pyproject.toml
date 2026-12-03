@@ -7,7 +7,9 @@ authors = [
     { name = "MBEDE Niel", email = "tayorayano@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+]
 
 [project.scripts]
 tp-multithreading = "tp_multithreading:main"
