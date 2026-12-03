@@ -8,7 +8,7 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
-    "numpy>=1.21.1",
+    "numpy",
 ]
 
 [project.scripts]
@@ -20,5 +20,5 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "pre-commit>=4.7.0",
+    "pre-commit",
 ]
