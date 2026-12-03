@@ -27,6 +27,10 @@ jobs:
 
       - name: Run pre-commit
         run: uv run pre-commit run -a
+      - run: ls
+      - run: ls src
+      - run: ls src/tp_multithreading
+      - run: cat src/tp_multithreading/test_task.py
 
       - name: Run unittest
         run: uv run python -m unittest -vvv
