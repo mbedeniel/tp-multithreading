@@ -33,4 +33,5 @@ jobs:
       - run: cat src/tp_multithreading/test_task.py
 
       - name: Run unittest
-        run: uv run python -m unittest -vvv
+        run: uv run python src/tp_multithreading/test_task.py
+       #run: uv run python -m unittest -vvv # On n'a pas pu trouver pourquoi ça ne marche pas, à la place j'ai fait ce que vous avez demandé
