@@ -2,7 +2,6 @@ from manager import QueueClient
 
 
 class Minion(QueueClient):
-
     def __init__(self):
 
         super().__init__()
@@ -12,13 +11,11 @@ class Minion(QueueClient):
         print("Minion connected. Waiting for tasks...")
 
         while True:
-
             # Retrieve a task
             self.task = self.task_queue.get()
 
             # Termination signal
             if self.task is None:
-
                 print("Minion: Stopping.")
                 break
 
@@ -34,5 +31,4 @@ class Minion(QueueClient):
 
 
 if __name__ == "__main__":
-
     Minion()
