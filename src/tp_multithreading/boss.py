@@ -3,6 +3,8 @@ import numpy as np
 from manager import QueueClient
 from task import Task
 
+NB_TASK = 10
+NB_MINION = 2
 
 class Boss(QueueClient):
 
@@ -12,8 +14,8 @@ class Boss(QueueClient):
 
         self.tasks = {}
 
-        # Create 10 tasks
-        for i in range(10):
+        # Create NB_TASK tasks
+        for i in range(NB_TASK):
 
             task = Task(identifier=i)
 
@@ -23,8 +25,8 @@ class Boss(QueueClient):
 
             print(f"Boss: Task {i} created.")
 
-        # Send termination signals to 2 minions
-        for _ in range(2):
+        # Send termination signals to NB_MINION minions
+        for _ in range(NB_MINION):
 
             self.task_queue.put(None)
 
@@ -33,7 +35,7 @@ class Boss(QueueClient):
         # Collect results
         results = {}
 
-        for _ in range(10):
+        for _ in range(NB_TASK):
 
             task = self.result_queue.get()
 

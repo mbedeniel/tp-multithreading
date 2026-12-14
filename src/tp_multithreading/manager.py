@@ -3,8 +3,8 @@ from multiprocessing.managers import BaseManager
 
 
 HOST = "localhost"
-PORT = 50000
-AUTHKEY = b"secret"
+PORT = 5000
+AUTHKEY = b"password"
 
 
 class QueueManager(BaseManager):
