@@ -40,7 +40,15 @@ class Task:
         task.a = np.array(data["a"])
         task.b = np.array(data["b"])
         task.x = np.array(data["x"])
+        task.time = data["time"]
         return task
 
     def __eq__(self, other: "Task") -> bool:
-        return self.a == other.a and self.b == other.b and self.x == other.x
+        return (
+            self.identifier == other.self.identifier
+            and self.size == other.size
+            and np.array_equal(self.a, other.a)
+            and np.array_equal(self.b, other.b)
+            and np.array_equal(self.x, other.x)
+        )
+    
