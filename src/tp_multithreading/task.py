@@ -1,8 +1,7 @@
+import json
 import time
 
 import numpy as np
-
-import json
 
 
 class Task:
@@ -23,14 +22,16 @@ class Task:
         self.time = time.perf_counter() - start
 
     def to_json(self) -> str:
-        return json.dumps({
-            "identifier" : self.identifier,
-            "size" : self.size,
-            "a" : self.a.tolist(),
-            "b" : self.b.tolist(),
-            "x" : self.x.tolist(),
-            "time" : self.time
-        })
+        return json.dumps(
+            {
+                "identifier": self.identifier,
+                "size": self.size,
+                "a": self.a.tolist(),
+                "b": self.b.tolist(),
+                "x": self.x.tolist(),
+                "time": self.time,
+            }
+        )
 
     @staticmethod
     def from_json(text: str) -> "Task":
