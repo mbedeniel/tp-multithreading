@@ -16,6 +16,6 @@ class TestWorkMethods(unittest.TestCase):
         b = Task.from_json(txt)
         self.assertEqual(a, b)
 
+
 if __name__ == "__main__":
     unittest.main()
-

@@ -45,10 +45,9 @@ class Task:
 
     def __eq__(self, other: "Task") -> bool:
         return (
-            self.identifier == other.self.identifier
+            self.identifier == other.identifier
             and self.size == other.size
             and np.array_equal(self.a, other.a)
             and np.array_equal(self.b, other.b)
             and np.array_equal(self.x, other.x)
         )
-    
