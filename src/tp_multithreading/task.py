@@ -8,9 +8,13 @@ class Task:
     def __init__(self, identifier=0, size=None):
         self.identifier = identifier
         # choosee the size of the problem
-        self.size = size or np.random.randint(3, 7)
+        self.size = size or np.random.randint(300, 3_000)
         # Generate the input of the problem
         self.a = np.random.rand(self.size, self.size)
+
+        # Ensure that the matrix is strictly diagonally dominant
+        self.a += self.size * np.eye(self.size)
+
         self.b = np.random.rand(self.size)
         # prepare room for the results
         self.x = np.zeros(self.size)
