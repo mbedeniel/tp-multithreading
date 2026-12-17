@@ -8,6 +8,8 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
+    "cmake>=4.5.1",
+    "meson>=1.12.1",
     "numpy",
 ]
 
@@ -20,5 +22,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "ninja>=1.13.2",
     "pre-commit",
 ]
