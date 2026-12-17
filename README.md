@@ -1,315 +1,212 @@
-# TP2 – Execution and Results
+# TP – Multithreading and Python/C++ Interoperability
 
-## 1. Execution
+## 1. Project context
 
-The program was executed using four separate terminals.
+This project was developed progressively through four practical sessions. It starts with a numerical task in Python and evolves into a multiprocessing application whose computation can also be performed by a C++ worker.
 
-### Terminal 1 – Manager
+- **TP 1 – Numerical computation:** a `Task` represents a linear system \(Ax=b\). NumPy is used to solve the system and measure the computation time. A unit test checks the solution with `numpy.testing.assert_allclose`.
+- **TP 2 – Multiprocessing:** a `Boss` creates tasks and places them in a shared task queue. Several Python `Minion` processes retrieve and execute the tasks. Completed tasks are returned through a result queue, and the Boss verifies them.
+- **TP 3 – JSON serialization:** the Python `Task` class gains `to_json()` and `from_json()` methods, together with equality comparison. A unit test checks that a task remains equal after serialization and deserialization.
+- **TP 4 – C++ interoperability and performance:** an HTTP proxy connects the Python queues to a C++ Minion. The C++ implementation reconstructs tasks from JSON, solves the linear systems with Eigen, and sends the results back to Python.
 
-```bash
-uv run ./src/tp_multithreading/manager.py
-```
-
-Output:
-
-```text
-QueueManager started.
-```
-
-### Terminal 2 – Minion 1
-
-```bash
-uv run ./src/tp_multithreading/minion.py
-```
-
-Output:
+The final workflow tested in TP 4 is:
 
 ```text
-Minion connected. Waiting for tasks...
-Minion: Working on task 0
-Minion: Task 0 completed.
-Minion: Working on task 3
-Minion: Task 3 completed.
-Minion: Working on task 5
-Minion: Task 5 completed.
-Minion: Working on task 7
-Minion: Task 7 completed.
-Minion: Working on task 9
-Minion: Task 9 completed.
-Minion: Stopping.
+Python Boss -> QueueManager -> HTTP Proxy -> C++ Minion
+             <- QueueManager <- HTTP Proxy <- C++ Minion
 ```
 
-### Terminal 3 – Minion 2
+The Python implementation uses the shared queues directly. The C++ implementation communicates with the same queues through the HTTP proxy.
 
-```bash
-uv run ./src/tp_multithreading/minion.py
-```
+## 2. Main components
 
-Output:
-
-```text
-Minion connected. Waiting for tasks...
-Minion: Working on task 1
-Minion: Task 1 completed.
-Minion: Working on task 2
-Minion: Task 2 completed.
-Minion: Working on task 4
-Minion: Task 4 completed.
-Minion: Working on task 6
-Minion: Task 6 completed.
-Minion: Working on task 8
-Minion: Task 8 completed.
-Minion: Stopping.
-```
-
-### Terminal 4 – Boss
-
-```bash
-uv run ./src/tp_multithreading/boss.py
-```
-
-Output:
-
-```text
-Boss: Task 0 created.
-Boss: Task 1 created.
-Boss: Task 2 created.
-Boss: Task 3 created.
-Boss: Task 4 created.
-Boss: Task 5 created.
-Boss: Task 6 created.
-Boss: Task 7 created.
-Boss: Task 8 created.
-Boss: Task 9 created.
-Boss: Waiting for results...
-
-Boss: Verifying results...
-Task 1: OK
-Task 0: OK
-Task 2: OK
-Task 3: OK
-Task 4: OK
-Task 5: OK
-Task 6: OK
-Task 7: OK
-Task 8: OK
-Task 9: OK
-```
-
-## 2. Results Summary
-
-| Metric | Result |
-|---|---:|
-| Tasks created | 10 |
-| Tasks completed | 10 |
-| Minions | 2 |
-| Tasks processed by Minion 1 | 5 |
-| Tasks processed by Minion 2 | 5 |
-| Tasks successfully verified | 10 |
-| Failed tasks | 0 |
-
-### Task Distribution
-
-| Minion | Completed tasks |
+| File | Role |
 |---|---|
-| Minion 1 | 0, 3, 5, 7, 9 |
-| Minion 2 | 1, 2, 4, 6, 8 |
+| `src/tp_multithreading/task.py` | Python task, NumPy computation, JSON serialization and deserialization |
+| `src/tp_multithreading/test_task.py` | Unit tests for the numerical solution and JSON round trip |
+| `src/tp_multithreading/manager.py` | `QueueManager` server and `QueueClient` connection to the shared queues |
+| `src/tp_multithreading/boss.py` | Creates tasks, collects results and verifies the solutions |
+| `src/tp_multithreading/minion.py` | Python worker process |
+| `src/tp_multithreading/proxy.py` | HTTP interface between the Python queues and C++ workers |
+| `low_level.cpp` | C++ `Task` implementation and C++ Minion |
+| `CMakeLists.txt` | C++ build configuration and dependencies |
 
-## 3. Final Result
+## 3. Task and numerical computation
 
-All 10 tasks were successfully executed and returned to the Boss.
-
-The Boss successfully verified every result using the numerical condition:
+Each task contains an identifier, a matrix `a`, vectors `b` and `x`, a matrix size, and a computation time. The numerical problem is:
 
 \[
-Ax \approx b
+Ax=b
 \]
 
-**All tasks passed verification (10/10). No failures were reported.**
+The Python implementation solves it with `numpy.linalg.solve`. The C++ implementation uses Eigen's `PartialPivLU` solver. The randomly generated matrix is made strictly diagonally dominant by adding its size to the diagonal; this ensures that the generated square matrix is invertible.
 
----
+The Python and C++ implementations exchange the same JSON fields: `identifier`, `size`, `a`, `b`, `x`, and `time`. In the C++ workflow, the Python Boss creates the task; the C++ Minion reconstructs it from JSON, performs the computation, and returns the completed task through the proxy.
 
-# TP4 – Python/C++ Interoperability
+## 4. Build and execution
 
-## 1. Compilation
+### 4.1. Build the C++ executable
 
-The C++ program was configured and compiled using CMake.
+The C++ code uses C++17 and the following libraries (versions pinned in the supplied CMake configuration):
 
-```bash
-cmake -B build -S .
-cmake --build build
-```
+- **Eigen 5.0.1** for matrices, vectors and linear-system solving;
+- **nlohmann/json 3.12.0** for JSON serialization and deserialization;
+- **CPR 1.15.1** for HTTP requests;
+- **OpenMP** for Eigen's supported multithreaded operations.
 
-The compilation completed successfully:
-
-```text
-[100%] Built target low_level
-```
-
-## 2. Execution
-
-The program was executed using four separate terminals.
-
-### Terminal 1 – Manager
+Configure and compile from the project root:
 
 ```bash
+uv run cmake -B build -S .
+uv run cmake --build build
+```
+
+The resulting executable is `build/low_level`.
+
+### 4.2. Run with Python Minions
+
+Start the components in separate terminals. Start the manager and proxy first, then the required Python Minion processes, and finally the Boss.
+
+```bash
+# Terminal 1: manager
 uv run ./src/tp_multithreading/manager.py
-```
 
-Output:
-
-```text
-QueueManager started.
-```
-
-### Terminal 2 – Proxy
-
-```bash
+# Terminal 2: HTTP proxy
 uv run ./src/tp_multithreading/proxy.py
-```
 
-Observed output:
+# Terminal 3: Python Minion 1
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+uv run ./src/tp_multithreading/minion.py
 
-```text
-127.0.0.1 - - "GET / HTTP/1.1" 200 -
-127.0.0.1 - - "POST / HTTP/1.1" 200 -
-```
+# Terminal 4: Python Minion 2
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+uv run ./src/tp_multithreading/minion.py
 
-The same GET/POST sequence was repeated for all 10 tasks.
-
-All HTTP requests returned status code 200.
-
-### Terminal 3 – Boss
-
-```bash
+# Terminal 5: Boss (example: 12 tasks, 2 Minions, size 1000)
+NB_TASK=12 NB_MINION=2 TASK_SIZE=1000 WORKER_TYPE=python RANDOM_SEED=42 \
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 uv run ./src/tp_multithreading/boss.py
 ```
 
-Output:
+For a different number of Python Minions, start that many Minion processes and set `NB_MINION` to the same value in the Boss command.
 
-```text
-Boss: Task 0 created.
-Boss: Task 1 created.
-Boss: Task 2 created.
-Boss: Task 3 created.
-Boss: Task 4 created.
-Boss: Task 5 created.
-Boss: Task 6 created.
-Boss: Task 7 created.
-Boss: Task 8 created.
-Boss: Task 9 created.
-Boss: Waiting for results...
+### 4.3. Run with C++ Minions
 
-Boss: Verifying results...
-Task 0: OK
-Task 1: OK
-Task 2: OK
-Task 3: OK
-Task 4: OK
-Task 5: OK
-Task 6: OK
-Task 7: OK
-Task 8: OK
-Task 9: OK
-```
+Start a fresh manager and proxy. Then start the required C++ Minion processes and finally the Boss. The first argument to `low_level` is the number of tasks handled by that process; the second argument is the number of Eigen threads.
 
-### Terminal 4 – C++ Minion
+Example: 12 tasks, 2 C++ Minions, 6 tasks per Minion and 1 Eigen thread per Minion.
 
 ```bash
-./build/low_level 10
+# Terminal 1: manager
+uv run ./src/tp_multithreading/manager.py
+
+# Terminal 2: HTTP proxy
+uv run ./src/tp_multithreading/proxy.py
+
+# Terminal 3: C++ Minion 1
+./build/low_level 6 1
+
+# Terminal 4: C++ Minion 2
+./build/low_level 6 1
+
+# Terminal 5: Boss
+NB_TASK=12 NB_MINION=2 TASK_SIZE=1000 WORKER_TYPE=cpp RANDOM_SEED=42 \
+uv run ./src/tp_multithreading/boss.py
 ```
 
-Output:
+For each new run, restart the manager and proxy so that the queues are empty. The C++ workers are started before the Boss and wait for tasks to become available. Do not start the Python Minions during a C++ run, because all workers would compete for tasks in the same queue.
 
-```text
-C++ Minion started.
-Eigen threads: 12
+### 4.4. Run the Python unit tests
 
-Minion: Working on task 0
-Minion: Task 0 completed in 0.389001 seconds.
-Minion: Result 0 returned successfully.
-
-Minion: Working on task 1
-Minion: Task 1 completed in 0.543944 seconds.
-Minion: Result 1 returned successfully.
-
-Minion: Working on task 2
-Minion: Task 2 completed in 0.76719 seconds.
-Minion: Result 2 returned successfully.
-
-Minion: Working on task 3
-Minion: Task 3 completed in 0.0104304 seconds.
-Minion: Result 3 returned successfully.
-
-Minion: Working on task 4
-Minion: Task 4 completed in 0.490818 seconds.
-Minion: Result 4 returned successfully.
-
-Minion: Working on task 5
-Minion: Task 5 completed in 0.632299 seconds.
-Minion: Result 5 returned successfully.
-
-Minion: Working on task 6
-Minion: Task 6 completed in 0.266964 seconds.
-Minion: Result 6 returned successfully.
-
-Minion: Working on task 7
-Minion: Task 7 completed in 0.58815 seconds.
-Minion: Result 7 returned successfully.
-
-Minion: Working on task 8
-Minion: Task 8 completed in 0.0826803 seconds.
-Minion: Result 8 returned successfully.
-
-Minion: Working on task 9
-Minion: Task 9 completed in 0.0595013 seconds.
-Minion: Result 9 returned successfully.
-
-C++ Minion finished.
-Tasks processed: 10
-Total execution time: 88.948 seconds.
+```bash
+uv run python -m unittest discover -s src
 ```
 
-## 3. Results Summary
+## 5. Performance experiments
 
-| Metric | Result |
+### 5.1. Test environment
+
+The tests were run on the following hardware. The exact processor model is intentionally not specified.
+
+| Resource | Specification |
 |---|---:|
-| Tasks created | 10 |
-| Tasks processed by C++ Minion | 10 |
-| Tasks successfully returned | 10 |
-| Tasks successfully verified | 10 |
-| Failed tasks | 0 |
-| Eigen threads | 12 |
-| Total execution time | 88.948 seconds |
-| HTTP GET requests | 10 |
-| HTTP POST requests | 10 |
-| HTTP request failures | 0 |
+| CPU cores | 10 |
+| Logical processors | 12 |
+| RAM | 16 GB |
 
-### Individual Computation Times
+### 5.2. Measurement method
 
-| Task | Computation time (seconds) |
-|---|---:|
-| 0 | 0.389001 |
-| 1 | 0.543944 |
-| 2 | 0.767190 |
-| 3 | 0.010430 |
-| 4 | 0.490818 |
-| 5 | 0.632299 |
-| 6 | 0.266964 |
-| 7 | 0.588150 |
-| 8 | 0.082680 |
-| 9 | 0.059501 |
+The experiments varied the number of tasks, the number of Minion processes, and the matrix dimension. For the Python baseline, OpenBLAS/OMP/MKL thread counts were limited to one using environment variables. For C++, the Eigen thread count was passed as the second command-line argument to `low_level`.
 
-## 4. Final Result
+The Boss used NumPy's random seed `42` to generate repeatable task data. For matching Python and C++ configurations, the Boss generated the input tasks in Python in both cases; only the worker implementation changed.
 
-All 10 tasks were successfully retrieved, processed by the C++ Minion and returned to the Python Boss.
+Two timing measurements are reported:
 
-All HTTP requests completed successfully with status code 200.
+- **Average solve time:** the average of the per-task `time` values. This measures the numerical solve itself (`numpy.linalg.solve` or Eigen's `PartialPivLU::solve`).
+- **Boss elapsed time:** the time measured by the Boss from the start of task creation until all results have been received. It includes task creation, queue operations, computation, and result transfer. It excludes starting the manager, proxy and worker processes, which were already running, and excludes the final numerical verification.
 
-The Boss verified all 10 returned results using:
+The C++ Minion also prints its own process duration. That value is not used in the comparison below because the C++ workers are started before the Boss and can spend time waiting for the first task. The Boss elapsed time is used consistently for the end-to-end comparison.
 
-\[
-Ax \approx b
-\]
+The configurations in the main comparison were measured once. The Eigen thread-count study was a separate run, with its own one-thread baseline. The figures are therefore useful observations from this machine, not statistical benchmarks; run-to-run variation may affect the exact values.
 
-**All tasks passed verification (10/10). No failures were reported.**
+### 5.3. Python versus C++ results
+
+For Experiments 1–5 and 7, each language used one numerical thread per worker. Experiment 6 used the same single-thread setting with a smaller matrix. The C++ thread-count experiment is reported separately in the next section.
+
+| Experiment | Tasks | Matrix size | Minions | Python avg. solve (s) | C++ avg. solve (s) | Python Boss elapsed (s) | C++ Boss elapsed (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 12 | 1000 × 1000 | 1 | 0.040809 | 0.081584 | 1.416742 | 28.829779 |
+| 2 | 12 | 1000 × 1000 | 2 | 0.056114 | 0.092824 | 1.178503 | 21.437747 |
+| 3 | 12 | 1000 × 1000 | 4 | 0.069586 | 0.094896 | 1.266932 | 21.537627 |
+| 4 | 6 | 1000 × 1000 | 2 | 0.052494 | 0.104600 | 0.854761 | 10.985725 |
+| 5 | 24 | 1000 × 1000 | 2 | 0.061064 | 0.094632 | 2.319750 | 43.274796 |
+| 6 | 12 | 500 × 500 | 2 | 0.016449 | 0.012905 | 0.702587 | 12.150001 |
+| 7 | 12 | 1500 × 1500 | 2 | 0.159128 | 0.305557 | 2.273950 | 41.602719 |
+
+All tasks were successfully returned and verified in every experiment: the Boss reported 100% successful verification for both implementations.
+
+### 5.4. Effect of Eigen internal multithreading
+
+A separate experiment used 12 tasks of size 1500 × 1500 and 2 C++ Minion processes. Only the number of Eigen threads per Minion was changed. The one-thread row is a repeated baseline run for this experiment.
+
+| Eigen threads per Minion | Total solve time (s) | Average solve time (s) | Boss elapsed time (s) |
+|---:|---:|---:|---:|
+| 1 | 3.661756 | 0.305146 | 40.638632 |
+| 2 | 2.641061 | 0.220088 | 39.945676 |
+| 4 | 1.982788 | 0.165232 | 40.565224 |
+
+Increasing Eigen from 1 to 4 threads reduced the average solve time by approximately 45.9%. However, the Boss elapsed time remained around 40 seconds. This indicates that reducing the numerical computation time did not substantially reduce the total workflow time; the remaining time is spent outside the solver, notably in task handling and the HTTP/JSON communication path.
+
+## 6. Discussion
+
+### 6.1. Number of Minions
+
+With 12 tasks of size 1000 × 1000, moving from one to two Minions reduced the Boss elapsed time in both implementations. Moving from two to four Minions did not provide a further improvement: Python increased slightly from 1.179 s to 1.267 s, while C++ remained almost unchanged at approximately 21.5 s. More worker processes therefore did not automatically produce better performance. CPU contention and the communication path can limit the benefit of adding workers.
+
+### 6.2. Number of tasks
+
+With two Minions and matrix size fixed at 1000 × 1000, the Boss elapsed time increased as the workload grew from 6 to 12 and then 24 tasks. The C++ elapsed times were approximately proportional to the number of tasks in these runs. This is consistent with the additional solve and data-transfer work required for each task.
+
+### 6.3. Matrix dimension
+
+Increasing the matrix dimension increased the average solve time in both implementations. At size 500, C++ had the lower average solve time (0.012905 s versus 0.016449 s). At size 1000 and 1500, Python had the lower average solve time with one numerical thread. The relative performance therefore depends on the matrix size and on the numerical libraries and solver implementations being compared; these results do not establish that one programming language is always faster than the other.
+
+### 6.4. Computation time versus end-to-end time
+
+The C++ workflow was substantially slower in Boss elapsed time in every paired experiment, even when its numerical solve time was competitive. This is not a pure comparison of Python and C++ execution speed: Python Minions access the manager queues directly, whereas C++ Minions transfer each task through HTTP and JSON using the Python proxy.
+
+The current proxy uses Python's synchronous `HTTPServer`, and each task contains a matrix serialized as a JSON array. Serial request handling and JSON encoding/decoding are therefore plausible contributors to the measured overhead. In addition, the current Python `Task.from_json()` constructs a `Task` before replacing its generated arrays with the values from JSON; this means that the C++ result-return path performs an unnecessary temporary task initialization. These are potential contributors, not separately measured components: the experiments did not time each part of the communication pipeline, so their individual costs cannot be quantified from these results alone.
+
+### 6.5. Eigen multithreading
+
+Eigen's additional threads substantially reduced the measured solve time for the 1500 × 1500 matrices. The end-to-end time barely changed, which confirms that the solver is not the only important cost in the C++ workflow. Optimizing the numerical kernel alone is insufficient while data transfer and serialization dominate the overall execution time.
+
+## 7. Conclusion
+
+The project successfully progressed from a single Python numerical task to a multiprocessing application and then to a mixed Python/C++ implementation. JSON serialization made it possible to reconstruct the same task in C++, while the HTTP proxy connected the C++ Minions to the existing Python queues. All tested tasks were successfully processed and verified using \(Ax \approx b\).
+
+The performance measurements show that the fastest solver and the fastest complete application are not necessarily the same. NumPy/OpenBLAS provided lower average solve times for the 1000 × 1000 and 1500 × 1500 cases in the single-thread comparisons, while Eigen was faster for the 500 × 500 case. Eigen multithreading improved the C++ solve time further, with four threads reducing the average solve time by about 45.9% compared with one thread in the 1500 × 1500 test.
+
+Despite these solver improvements, the C++ end-to-end execution remained much slower because its tasks pass through the HTTP proxy and JSON serialization layer. The main lesson from the experiments is that application performance depends not only on the numerical algorithm, but also on data representation, serialization, communication and process coordination.
+
+The measurements are single runs and should be interpreted as observations for this configuration rather than definitive benchmarks. A more optimized proxy or a more compact data-transfer format could reduce communication overhead, but those changes were outside the scope of the experiments reported here.
