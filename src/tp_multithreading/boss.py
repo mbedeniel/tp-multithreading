@@ -2,10 +2,8 @@ import os
 from time import perf_counter
 
 import numpy as np
-
 from manager import QueueClient
 from task import Task
-
 
 NB_TASK = int(os.getenv("NB_TASK", "10"))
 NB_MINION = int(os.getenv("NB_MINION", "2"))
@@ -37,7 +35,6 @@ class Boss(QueueClient):
 
         # Create NB_TASK tasks
         for i in range(NB_TASK):
-
             task = Task(identifier=i, size=TASK_SIZE)
 
             self.tasks[i] = task
@@ -48,7 +45,6 @@ class Boss(QueueClient):
 
         # Send termination signals only to Python minions
         if WORKER_TYPE == "python":
-
             for _ in range(NB_MINION):
                 self.task_queue.put(None)
 
@@ -58,7 +54,6 @@ class Boss(QueueClient):
         results = {}
 
         for _ in range(NB_TASK):
-
             task = self.result_queue.get()
 
             results[task.identifier] = task
@@ -69,7 +64,6 @@ class Boss(QueueClient):
         print("\nBoss: Verifying results...")
 
         for identifier, task in sorted(results.items()):
-
             if np.allclose(task.a @ task.x, task.b):
                 print(f"Task {identifier}: OK (time: {task.time:.6f} s)")
 
